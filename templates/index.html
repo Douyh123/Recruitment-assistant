@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HR 招聘助手</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="ambient ambient-a"></div>
+  <div class="ambient ambient-b"></div>
+
+  <!-- ═══ 顶部导航 ═══ -->
+  <header class="topbar">
+    <a class="brand" href="#">
+      <span class="brand-mark">HR</span>
+      <span>招聘助手</span>
+      <small>Recruitment Toolkit</small>
+    </a>
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-tab="resume">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        简历筛选
+      </button>
+      <button class="nav-tab" data-tab="interview">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        面试评价
+      </button>
+    </nav>
+    <div class="top-actions">
+      <div class="status" id="apiStatus"><span></span>正在检查服务</div>
+      <button class="settings-button" id="settingsBtn">⚙ API 设置</button>
+    </div>
+  </header>
+
+  <!-- ═══ 简历筛选模块 ═══ -->
+  <main class="tab-content active" id="tab-resume">
+    <section class="resume-app">
+      <div class="section-header">
+        <div>
+          <div class="eyebrow">RESUME SCREENING / 01</div>
+          <h1>简历解析工作台</h1>
+          <p>批量上传 PDF → AI 自动提取信息 → 规则判定通过/不通过/待审核 → 一键下载 CSV 或同步企微</p>
+        </div>
+        <div class="pill">支持批量上传 PDF</div>
+      </div>
+
+      <section class="upload-card">
+        <div id="drop-zone">
+          <span class="drop-icon">↑</span>
+          <strong class="drop-title">投放待解析简历</strong>
+          <span class="drop-copy">拖拽 PDF 到此处，或点击选择文件。相同文件名将自动去重。</span>
+          <input id="file-input" type="file" accept=".pdf" multiple hidden>
+        </div>
+        <aside class="queue">
+          <span class="queue-label">待处理队列</span>
+          <div class="queue-count"><span id="file-count">0</span><small>份简历</small></div>
+          <div id="file-list">尚未选择文件</div>
+          <button id="file-toggle" class="file-toggle" hidden>展开全部文件</button>
+        </aside>
+      </section>
+
+      <div class="actions-row">
+        <button id="parse-btn" class="btn btn-primary" disabled>开始解析</button>
+        <button id="download-btn" class="btn btn-secondary" disabled>下载 CSV</button>
+        <button id="sync-btn" class="btn btn-plain" disabled>同步到企微</button>
+      </div>
+
+      <div id="progress-area" class="progress">
+        <div class="bar"><div id="progress-fill" class="fill"></div></div>
+        <span id="progress-text" class="progress-text"></span>
+        <span id="progress-time" class="progress-time"></span>
+      </div>
+      <div id="resume-status-msg" aria-live="polite"></div>
+
+      <section id="table-wrap" class="results-card">
+        <div class="results-head">
+          <div><h2>解析结果</h2><div id="result-meta" class="result-meta">结果将按最新完成顺序显示</div></div>
+          <div class="stats">
+            <div class="stat all"><b id="stat-all">0</b><span>总计</span></div>
+            <div class="stat pass"><b id="stat-pass">0</b><span>通过</span></div>
+            <div class="stat fail"><b id="stat-fail">0</b><span>不通过</span></div>
+            <div class="stat review"><b id="stat-review">0</b><span>待确认 / 审核</span></div>
+          </div>
+        </div>
+        <div class="tools">
+          <div class="tool-group">
+            <select id="verdict-filter" class="filter">
+              <option value="all">全部结果</option>
+              <option value="通过">仅看通过</option>
+              <option value="不通过">仅看不通过</option>
+              <option value="待确认">仅看待确认</option>
+              <option value="待审核">仅看待审核</option>
+            </select>
+            <input id="search-input" class="search" type="search" placeholder="搜索姓名、文件名、院校、技能…">
+          </div>
+          <span id="visible-count" class="visible-count">显示 0 份</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>候选人</th><th>学历 / 院校</th><th>年龄</th><th>工作年限</th><th>技能标签</th><th>判定结果</th><th>解析状态</th><th></th></tr></thead>
+            <tbody id="result-tbody"></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <span id="page-info" class="page-info">暂无结果</span>
+          <div id="page-buttons" class="pages"></div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- ═══ 面试评价模块 ═══ -->
+  <main class="tab-content" id="tab-interview">
+    <section class="interview-app">
+      <section class="hero">
+        <div class="eyebrow">EVIDENCE-BASED HIRING</div>
+        <h1>让每一条面试评价，<br><em>都有证据可循。</em></h1>
+        <p>从岗位要求、面试转写和评价样本中提炼判断。减少套话，不替你做决定，只帮你把依据写清楚。</p>
+        <div class="principles"><span>证据优先</span><span>信息不足即标注</span><span>敏感属性回避</span><span>人工最终复核</span></div>
+      </section>
+
+      <section class="workspace">
+        <div class="input-panel">
+          <div class="panel-head">
+            <div><span class="step">01</span><h2>准备评估材料</h2></div>
+            <button class="text-button" id="loadSample">载入示例</button>
+          </div>
+          <form id="evaluationForm">
+            <div class="field">
+              <div class="field-label"><label for="jobInfo">岗位招聘信息 <b>必填</b></label><span id="jobCount">0 字</span></div>
+              <div class="file-drop" data-target="jobInfo">
+                <div class="drop-toolbar"><div><strong>拖拽岗位 JD 到这里</strong><small>支持 PDF、Word DOCX、TXT、Markdown</small></div><button type="button" class="file-button">选择文件</button><input type="file" accept=".pdf,.docx,.txt,.md,.csv,.json" hidden></div>
+                <div class="file-chip hidden"></div>
+                <textarea id="jobInfo" name="jobInfo" rows="7" placeholder="也可以直接粘贴岗位职责、任职要求、关键能力与优先级……" required></textarea>
+              </div>
+            </div>
+            <div class="field">
+              <div class="field-label"><label for="transcript">面试过程转写 <b>必填</b></label><span id="transcriptCount">0 字</span></div>
+              <div class="file-drop" data-target="transcript">
+                <div class="drop-toolbar"><div><strong>拖拽面试转写到这里</strong><small>导入后自动识别候选人姓名</small></div><button type="button" class="file-button">选择文件</button><input type="file" accept=".pdf,.docx,.txt,.md,.csv,.json" hidden></div>
+                <div class="file-chip hidden"></div>
+                <textarea id="transcript" name="transcript" rows="12" placeholder="也可以直接粘贴完整问答记录。保留问答角色与时间戳（如有），更便于引用证据……" required></textarea>
+              </div>
+              <div class="candidate-detected hidden" id="candidateDetected"><span>识别到候选人</span><strong id="detectedName"></strong><button type="button" id="redetectName">重新识别</button></div>
+            </div>
+            <div class="built-in-note"><span>✓</span><div><strong>评价标准已内置</strong><p>程序已封装 3 组一一对应的正负样本，将自动学习岗位关联、事实支撑和优劣势平衡的写法。</p></div></div>
+            <div class="privacy-note"><span>◈</span><p><strong>隐私提示</strong> 建议先删除身份证号、联系方式等无关个人信息。输入仅用于本次请求，应用不会在服务端保存材料。</p></div>
+            <div class="actions">
+              <button type="button" class="secondary" id="previewBtn">预览提示词</button>
+              <button type="submit" class="primary" id="generateBtn"><span>生成评价</span><i>→</i></button>
+            </div>
+          </form>
+        </div>
+
+        <aside class="result-panel" id="resultPanel">
+          <div class="empty-state" id="emptyState">
+            <div class="orb"><span></span></div>
+            <div class="step">02</div>
+            <h2>评价将在这里生成</h2>
+            <p>系统会先识别岗位关键胜任力，再逐项对照面试证据，最后给出克制的综合建议。</p>
+            <div class="empty-preview"><span></span><span></span><span></span><span></span></div>
+          </div>
+          <div class="loading-state hidden" id="loadingState">
+            <div class="loader"><i></i><i></i><i></i></div>
+            <h2>正在梳理面试证据</h2><p id="loadingText">提取岗位关键胜任力…</p>
+          </div>
+          <div class="result-content hidden" id="resultContent"></div>
+        </aside>
+      </section>
+    </section>
+  </main>
+
+  <footer><span>HR 招聘助手</span><p>AI 生成内容仅供招聘决策参考，请由面试官核实证据并作最终判断。</p></footer>
+
+  <!-- 简历详情弹窗 -->
+  <dialog id="detail-dialog">
+    <div class="dialog-head"><h3 id="dialog-title">候选人详情</h3><button id="dialog-close" class="close-btn" aria-label="关闭">×</button></div>
+    <div id="detail-grid" class="detail-grid"></div>
+  </dialog>
+
+  <!-- 提示词预览弹窗 -->
+  <dialog id="promptDialog">
+    <div class="dialog-head"><div><span class="step">PROMPT</span><h2>最终提示词预览</h2></div><button class="icon-btn" id="closeDialog" aria-label="关闭">×</button></div>
+    <p>这是发送给模型的完整指令。你可以检查材料边界和评价规则。</p>
+    <pre id="promptPreview"></pre>
+    <div class="dialog-actions"><button class="secondary" id="copyPrompt">复制提示词</button><button class="primary" id="dialogGenerate">确认并生成 <i>→</i></button></div>
+  </dialog>
+
+  <!-- API 设置弹窗 -->
+  <dialog id="settingsDialog" class="settings-dialog">
+    <div class="dialog-head"><div><span class="step">LOCAL</span><h2 id="settingsTitle">面试评价 AI API 设置</h2></div><button class="icon-btn" id="closeSettings" aria-label="关闭">×</button></div>
+    <p><span id="settingsModuleLabel">面试评价</span> 配置仅保存在这台电脑的项目目录中。已保存的密钥不会在页面中完整回显。</p>
+    <form id="settingsForm">
+      <div class="saved-key hidden" id="savedKey"><span>✓</span><div><b>已保存密钥</b><small id="keyHint"></small></div></div>
+      <div class="field"><label for="apiKey">API Key <b>必填</b></label><div class="secret-input"><input id="apiKey" type="password" placeholder="粘贴新的 API Key" autocomplete="new-password" required minlength="10"><button type="button" id="toggleKey">显示</button></div><small class="field-help">出于安全考虑，每次保存设置都需要重新输入 Key，不会向浏览器回传明文。</small></div>
+      <div class="field"><label for="modelName">模型名称</label><input id="modelName" value="gpt-5" placeholder="gpt-5"></div>
+      <div class="field"><label for="baseUrl">API 地址</label><input id="baseUrl" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1"></div>
+      <div class="field-help">默认模型：<code id="defaultModelHint">gpt-5</code>　默认地址：<code id="defaultBaseUrlHint">https://api.openai.com/v1</code></div>
+      <div class="privacy-note"><span>◈</span><p><strong>本地保存</strong> 密钥由本机服务写入 <code>.env</code>，不会进入浏览器存储。不要分享配置后的项目文件夹。</p></div>
+      <div class="dialog-actions"><button type="button" class="secondary" id="cancelSettings">取消</button><button type="submit" class="primary" id="saveSettings">保存设置 <i>→</i></button></div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast"></div>
+  <script src="/static/jszip.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

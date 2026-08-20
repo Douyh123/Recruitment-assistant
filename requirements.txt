@@ -1,0 +1,7 @@
+# HR 招聘助手 — Python 依赖
+openai>=1.0.0
+python-dotenv>=1.0.0
+fastapi>=0.100.0
+uvicorn>=0.20.0
+python-multipart>=0.0.6
+requests>=2.31

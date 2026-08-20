@@ -1,0 +1,243 @@
+{
+  "schema": {
+    "f0kpso": {
+      "title": "时间",
+      "type": "date_time"
+    },
+    "f19RTb": {
+      "title": "不通过原因",
+      "type": "text"
+    },
+    "fJat0j": {
+      "title": "判定结果",
+      "type": "single_select",
+      "enum": [
+        "通过"
+      ]
+    },
+    "fSHjfK": {
+      "title": "文件名",
+      "type": "text"
+    },
+    "fVQO5O": {
+      "title": "姓名",
+      "type": "text"
+    },
+    "fWgiZ0": {
+      "title": "性别",
+      "type": "single_select",
+      "enum": [
+        "女",
+        "男"
+      ]
+    },
+    "fYBPWl": {
+      "title": "年龄",
+      "type": "number"
+    },
+    "fcMrZx": {
+      "title": "年龄标记",
+      "type": "text"
+    },
+    "feCYyG": {
+      "title": "手机号",
+      "type": "phone"
+    },
+    "fim4oC": {
+      "title": "邮箱",
+      "type": "email"
+    },
+    "fkxPII": {
+      "title": "最高学历",
+      "type": "single_select",
+      "enum": [
+        "本科"
+      ]
+    },
+    "fmBZVD": {
+      "title": "第一学历",
+      "type": "text"
+    },
+    "fpIPP2": {
+      "title": "学历标记",
+      "type": "single_select",
+      "enum": [
+        "全日制本科及以上"
+      ]
+    },
+    "fqalKv": {
+      "title": "毕业院校",
+      "type": "text"
+    },
+    "fsIbNF": {
+      "title": "专业",
+      "type": "text"
+    },
+    "ftG8ZB": {
+      "title": "毕业时间",
+      "type": "number"
+    },
+    "ftY81x": {
+      "title": "工作年限",
+      "type": "single_select",
+      "enum": [
+        "0年"
+      ]
+    },
+    "fuiXkC": {
+      "title": "跳槽频率",
+      "type": "single_select",
+      "enum": [
+        "正常",
+        "跳槽频繁"
+      ]
+    },
+    "fvIgYk": {
+      "title": "技能标签",
+      "type": "multiple_select",
+      "enum": [
+        "AE",
+        "AI",
+        "BeautifulSoup",
+        "CAD",
+        "CET-4",
+        "CET-6",
+        "CET六级",
+        "CET四级",
+        "Canva",
+        "Claude Agent",
+        "Cursor",
+        "DIALux",
+        "DeepSeek API",
+        "ECharts",
+        "Excel",
+        "Figma",
+        "Flask",
+        "Git",
+        "Grasshopper",
+        "H5",
+        "ID",
+        "Kettle",
+        "LLM微调",
+        "MCP",
+        "MySQL",
+        "NumPy",
+        "Office",
+        "PEFT",
+        "PPT",
+        "PR",
+        "PS",
+        "Pandas",
+        "Playwright",
+        "Plotly",
+        "PowerPoint",
+        "Prompt工程",
+        "PyTorch",
+        "Python",
+        "QLoRA",
+        "React",
+        "Requests",
+        "Revit",
+        "Rhino",
+        "SPSS",
+        "SQL",
+        "SU",
+        "Tableau",
+        "TypeScript",
+        "VLOOKUP",
+        "Vite",
+        "Word",
+        "XLOOKUP",
+        "业务流程统筹",
+        "公众号运营",
+        "初级会计资格证书",
+        "剪映",
+        "商务对接",
+        "团队组建",
+        "图文编辑",
+        "市场调研",
+        "数据可视化",
+        "数据透视表",
+        "普通话二甲",
+        "机动车驾驶证",
+        "竞品监测",
+        "视频剪辑",
+        "计算机二级",
+        "项目管理"
+      ]
+    },
+    "fyw2qR": {
+      "title": "工作经历",
+      "type": "text"
+    },
+    "fztn6B": {
+      "title": "解析状态",
+      "type": "single_select",
+      "enum": [
+        "成功"
+      ]
+    }
+  },
+  "add_records": [
+    {
+      "values": {
+        "f0kpso": "1735660800000",
+        "f19RTb": "测试文本",
+        "fJat0j": [
+          {
+            "text": "通过"
+          }
+        ],
+        "fSHjfK": "测试文本",
+        "fVQO5O": "测试文本",
+        "fWgiZ0": [
+          {
+            "text": "女"
+          }
+        ],
+        "fYBPWl": 1,
+        "fcMrZx": "测试文本",
+        "feCYyG": "12345678910",
+        "fim4oC": "wx@work.weixin.qq.com",
+        "fkxPII": [
+          {
+            "text": "本科"
+          }
+        ],
+        "fmBZVD": "测试文本",
+        "fpIPP2": [
+          {
+            "text": "全日制本科及以上"
+          }
+        ],
+        "fqalKv": "测试文本",
+        "fsIbNF": "测试文本",
+        "ftG8ZB": 1,
+        "ftY81x": [
+          {
+            "text": "0年"
+          }
+        ],
+        "fuiXkC": [
+          {
+            "text": "正常"
+          }
+        ],
+        "fvIgYk": [
+          {
+            "text": "AE"
+          },
+          {
+            "text": "AI"
+          }
+        ],
+        "fyw2qR": "测试文本",
+        "fztn6B": [
+          {
+            "text": "成功"
+          }
+        ]
+      }
+    }
+  ]
+}
