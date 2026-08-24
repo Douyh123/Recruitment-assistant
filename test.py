@@ -2,9 +2,8 @@ from openai import OpenAI
 import os
 
 client = OpenAI(
-    # 如果没有配置环境变量，请用阿里云百炼API Key替换：api_key="sk-xxx"
-    api_key="sk-ws-H.EPRDDDM.yJWc.MEQCIAzmeqG39-GfzOZuGEWIvpC_V4TeoJNb4DzVpzc9H919AiB5M8ZVD0F3J95cuAI4Npbqzc4o7lN3xXZcEa_0mHaqVA",
-     base_url="https://ws-xok73ezp09uo6sh5.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+    api_key=os.environ["DASHSCOPE_API_KEY"],
+     base_url="https://******.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
 )
 
 messages = [{"role": "user", "content": "你是谁"}]
@@ -33,7 +32,7 @@ for chunk in completion:
 # from openai import OpenAI
 
 # client = OpenAI(
-#     api_key="sk-ws-H.EPRDDDM.yJWc.MEQCIAzmeqG39-GfzOZuGEWIvpC_V4TeoJNb4DzVpzc9H919AiB5M8ZVD0F3J95cuAI4Npbqzc4o7lN3xXZcEa_0mHaqVA",
+#     api_key=os.environ["DASHSCOPE_API_KEY"],
 #     base_url="https://ws-xok73ezp09uo6sh5.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
 # )
 

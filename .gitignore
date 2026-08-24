@@ -1,0 +1,39 @@
+# Local secrets and environment configuration
+.env
+.env.*
+!.env.example
+
+# Python virtual environments and generated files
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local runtime output and uploaded candidate materials
+output/
+Passed/
+Failed/
+PendingReview/
+pdf/
+*.pdf
+*.docx
+*.txt
+
+# Logs and local databases
+*.log
+*.sqlite3
+*.db
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
