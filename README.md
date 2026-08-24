@@ -110,7 +110,7 @@ hr-toolkit/
 
 - 简历筛选只读取 `DASHSCOPE_API_KEY`、`QWEN_MODEL`、`DASHSCOPE_BASE_URL`。`QWEN_API_KEY` 仅保留为简历模块的旧变量兼容，不再回退到 `OPENAI_API_KEY`。
 - 面试评价只读取 `OPENAI_API_KEY`、`OPENAI_MODEL`、`OPENAI_BASE_URL`。
-- 网页顶部的「API 设置」会跟随当前标签页切换，分别保存到各自模块的配置接口。
+- 简历筛选页和面试评价页分别提供自己的 API 状态、当前模型和「API 设置」按钮，互不共用配置入口。
 - 保存配置时只按变量更新 `.env`，不会覆盖另一模块配置，也不会清掉企微 Webhook 等已有变量。
 
 ## 注意事项

@@ -228,6 +228,9 @@ def validate_config(data: dict = None) -> dict:
 
 
 def save_config(data: dict) -> dict:
+    data = dict(data or {})
+    if not str(data.get("apiKey") or "").strip():
+        data["apiKey"] = _get_api_key_from_env()
     config = validate_config(data)
     update_env_file(
         {

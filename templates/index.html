@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HR 招聘助手</title>
-  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/styles.css?v=api-config-v2">
 </head>
 <body>
   <div class="ambient ambient-a"></div>
@@ -27,10 +27,6 @@
         面试评价
       </button>
     </nav>
-    <div class="top-actions">
-      <div class="status" id="apiStatus"><span></span>正在检查服务</div>
-      <button class="settings-button" id="settingsBtn">⚙ API 设置</button>
-    </div>
   </header>
 
   <!-- ═══ 简历筛选模块 ═══ -->
@@ -42,7 +38,14 @@
           <h1>简历解析工作台</h1>
           <p>批量上传 PDF → AI 自动提取信息 → 规则判定通过/不通过/待审核 → 一键下载 CSV 或同步企微</p>
         </div>
-        <div class="pill">支持批量上传 PDF</div>
+        <div class="header-tools">
+          <div class="pill">支持批量上传 PDF</div>
+          <div class="api-tools">
+            <div class="status" id="resumeApiStatus"><span></span>正在检查服务</div>
+            <div class="status" id="resumeApiModel"><span></span>模型：检查中</div>
+            <button class="settings-button" id="resumeSettingsBtn">⚙ 简历 API 设置</button>
+          </div>
+        </div>
       </div>
 
       <section class="upload-card">
@@ -118,6 +121,11 @@
         <h1>让每一条面试评价，<br><em>都有证据可循。</em></h1>
         <p>从岗位要求、面试转写和评价样本中提炼判断。减少套话，不替你做决定，只帮你把依据写清楚。</p>
         <div class="principles"><span>证据优先</span><span>信息不足即标注</span><span>敏感属性回避</span><span>人工最终复核</span></div>
+        <div class="api-tools interview-api-tools">
+          <div class="status" id="interviewApiStatus"><span></span>正在检查服务</div>
+          <div class="status" id="interviewApiModel"><span></span>模型：检查中</div>
+          <button class="settings-button" id="interviewSettingsBtn">⚙ 面试 API 设置</button>
+        </div>
       </section>
 
       <section class="workspace">
@@ -187,23 +195,36 @@
     <div class="dialog-actions"><button class="secondary" id="copyPrompt">复制提示词</button><button class="primary" id="dialogGenerate">确认并生成 <i>→</i></button></div>
   </dialog>
 
-  <!-- API 设置弹窗 -->
-  <dialog id="settingsDialog" class="settings-dialog">
-    <div class="dialog-head"><div><span class="step">LOCAL</span><h2 id="settingsTitle">面试评价 AI API 设置</h2></div><button class="icon-btn" id="closeSettings" aria-label="关闭">×</button></div>
-    <p><span id="settingsModuleLabel">面试评价</span> 配置仅保存在这台电脑的项目目录中。已保存的密钥不会在页面中完整回显。</p>
-    <form id="settingsForm">
-      <div class="saved-key hidden" id="savedKey"><span>✓</span><div><b>已保存密钥</b><small id="keyHint"></small></div></div>
-      <div class="field"><label for="apiKey">API Key <b>必填</b></label><div class="secret-input"><input id="apiKey" type="password" placeholder="粘贴新的 API Key" autocomplete="new-password" required minlength="10"><button type="button" id="toggleKey">显示</button></div><small class="field-help">出于安全考虑，每次保存设置都需要重新输入 Key，不会向浏览器回传明文。</small></div>
-      <div class="field"><label for="modelName">模型名称</label><input id="modelName" value="gpt-5" placeholder="gpt-5"></div>
-      <div class="field"><label for="baseUrl">API 地址</label><input id="baseUrl" value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1"></div>
-      <div class="field-help">默认模型：<code id="defaultModelHint">gpt-5</code>　默认地址：<code id="defaultBaseUrlHint">https://api.openai.com/v1</code></div>
-      <div class="privacy-note"><span>◈</span><p><strong>本地保存</strong> 密钥由本机服务写入 <code>.env</code>，不会进入浏览器存储。不要分享配置后的项目文件夹。</p></div>
-      <div class="dialog-actions"><button type="button" class="secondary" id="cancelSettings">取消</button><button type="submit" class="primary" id="saveSettings">保存设置 <i>→</i></button></div>
+  <!-- 简历筛选 API 设置 -->
+  <dialog id="resumeSettingsDialog" class="settings-dialog">
+    <div class="dialog-head"><div><span class="step">RESUME</span><h2>简历筛选 API 设置</h2></div><button class="icon-btn" id="closeResumeSettings" aria-label="关闭">×</button></div>
+    <p>此处只保存简历筛选 API 配置。已保存的密钥不会在页面中完整回显。</p>
+    <form id="resumeSettingsForm">
+      <div class="saved-key hidden" id="resumeSavedKey"><span>✓</span><div><b>已保存密钥</b><small id="resumeKeyHint"></small></div></div>
+      <div class="field"><label for="resumeApiKey">API Key</label><div class="secret-input"><input id="resumeApiKey" type="password" placeholder="首次配置请粘贴 DashScope API Key" autocomplete="new-password" minlength="10"><button type="button" id="toggleResumeKey">显示</button></div><small class="field-help">已有配置时可留空，系统会保留已保存的 Key。</small></div>
+      <div class="field"><label for="resumeModelName">模型名称</label><input id="resumeModelName" placeholder="qwen3.8-max"></div>
+      <div class="field"><label for="resumeBaseUrl">API 地址</label><input id="resumeBaseUrl" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1"></div>
+      <div class="field-help">默认模型：<code id="resumeDefaultModelHint">qwen3.8-max</code>　默认地址：<code id="resumeDefaultBaseUrlHint">https://dashscope.aliyuncs.com/compatible-mode/v1</code></div>
+      <div class="dialog-actions"><button type="button" class="secondary" id="cancelResumeSettings">取消</button><button type="submit" class="primary" id="saveResumeSettings">保存简历 API 设置 <i>→</i></button></div>
+    </form>
+  </dialog>
+
+  <!-- 面试评价 API 设置 -->
+  <dialog id="interviewSettingsDialog" class="settings-dialog">
+    <div class="dialog-head"><div><span class="step">INTERVIEW</span><h2>面试评价 API 设置</h2></div><button class="icon-btn" id="closeInterviewSettings" aria-label="关闭">×</button></div>
+    <p>此处只保存面试评价 API 配置。已保存的密钥不会在页面中完整回显。</p>
+    <form id="interviewSettingsForm">
+      <div class="saved-key hidden" id="interviewSavedKey"><span>✓</span><div><b>已保存密钥</b><small id="interviewKeyHint"></small></div></div>
+      <div class="field"><label for="interviewApiKey">API Key</label><div class="secret-input"><input id="interviewApiKey" type="password" placeholder="首次配置请粘贴 OpenAI API Key" autocomplete="new-password" minlength="10"><button type="button" id="toggleInterviewKey">显示</button></div><small class="field-help">已有配置时可留空，系统会保留已保存的 Key。</small></div>
+      <div class="field"><label for="interviewModelName">模型名称</label><input id="interviewModelName" placeholder="gpt-5"></div>
+      <div class="field"><label for="interviewBaseUrl">API 地址</label><input id="interviewBaseUrl" placeholder="https://api.openai.com/v1"></div>
+      <div class="field-help">默认模型：<code id="interviewDefaultModelHint">gpt-5</code>　默认地址：<code id="interviewDefaultBaseUrlHint">https://api.openai.com/v1</code></div>
+      <div class="dialog-actions"><button type="button" class="secondary" id="cancelInterviewSettings">取消</button><button type="submit" class="primary" id="saveInterviewSettings">保存面试 API 设置 <i>→</i></button></div>
     </form>
   </dialog>
 
   <div class="toast" id="toast"></div>
   <script src="/static/jszip.min.js"></script>
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=api-config-v2"></script>
 </body>
 </html>

@@ -42,20 +42,26 @@ const MODULE_CONFIG = {
   }
 };
 let currentTab = "resume";
-
-function currentModule() {
-  return MODULE_CONFIG[currentTab] || MODULE_CONFIG.resume;
-}
-
-function dismissedKey(tab = currentTab) {
-  return `settings-dismissed:${tab}`;
-}
+const CONFIG_UI = {
+  resume: {
+    dialog: "resumeSettingsDialog", form: "resumeSettingsForm", key: "resumeApiKey",
+    model: "resumeModelName", baseUrl: "resumeBaseUrl", savedKey: "resumeSavedKey",
+    keyHint: "resumeKeyHint", defaultModel: "resumeDefaultModelHint", defaultBaseUrl: "resumeDefaultBaseUrlHint",
+    saveButton: "saveResumeSettings", toggleKey: "toggleResumeKey", close: "closeResumeSettings", cancel: "cancelResumeSettings"
+  },
+  interview: {
+    dialog: "interviewSettingsDialog", form: "interviewSettingsForm", key: "interviewApiKey",
+    model: "interviewModelName", baseUrl: "interviewBaseUrl", savedKey: "interviewSavedKey",
+    keyHint: "interviewKeyHint", defaultModel: "interviewDefaultModelHint", defaultBaseUrl: "interviewDefaultBaseUrlHint",
+    saveButton: "saveInterviewSettings", toggleKey: "toggleInterviewKey", close: "closeInterviewSettings", cancel: "cancelInterviewSettings"
+  }
+};
 
 function switchTab(tab) {
   currentTab = tab;
   document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   document.querySelectorAll(".tab-content").forEach(c => c.classList.toggle("active", c.id === "tab-" + tab));
-  checkHealth();
+  checkHealth(tab);
 }
 
 /* ═══════════════════════════════════════════
@@ -397,54 +403,61 @@ async function evalApi(path, data) {
   return body;
 }
 
-async function checkHealth() {
-  const el = $("apiStatus");
-  const module = currentModule();
+async function checkHealth(moduleKey) {
+  const module = MODULE_CONFIG[moduleKey];
+  const prefix = moduleKey === "resume" ? "resume" : "interview";
+  const el = $(`${prefix}ApiStatus`);
+  const modelEl = $(`${prefix}ApiModel`);
+  if (!module || !el || !modelEl) return;
   try {
     const data = await fetch(module.healthPath).then(r => r.json());
     el.className = `status ${data.configured ? "ok" : "error"}`;
-    el.innerHTML = `<span></span>${data.configured ? `${module.readyText} · ${esc(data.model)}` : module.missingText}`;
-    if (!data.configured && !sessionStorage.getItem(dismissedKey())) openSettings();
+    el.innerHTML = `<span></span>${data.configured ? module.readyText : module.missingText}`;
+    modelEl.className = `status ${data.configured ? "ok" : "error"}`;
+    modelEl.innerHTML = `<span></span>模型：${esc(data.model || data.defaultModel || "未设置")}`;
   } catch {
     el.className = "status error";
     el.innerHTML = `<span></span>${module.label} 服务异常`;
+    modelEl.className = "status error";
+    modelEl.innerHTML = "<span></span>模型：读取失败";
   }
 }
 
-async function openSettings() {
+async function openSettings(moduleKey) {
   try {
-    const module = currentModule();
-    const data = await fetch(module.configPath).then(r => r.json());
-    $("settingsTitle").textContent = `${data.moduleLabel || module.label} AI API 设置`;
-    $("settingsModuleLabel").textContent = data.moduleLabel || module.label;
-    $("modelName").value = data.model || data.defaultModel || "";
-    $("baseUrl").value = data.baseUrl || data.defaultBaseUrl || "";
-    $("modelName").placeholder = data.defaultModel || "";
-    $("baseUrl").placeholder = data.defaultBaseUrl || "";
-    $("defaultModelHint").textContent = data.defaultModel || "";
-    $("defaultBaseUrlHint").textContent = data.defaultBaseUrl || "";
-    $("apiKey").value = "";
-    $("savedKey").classList.toggle("hidden", !data.configured);
-    $("keyHint").textContent = data.keyHint || "";
-    $("settingsDialog").showModal();
+    const module = MODULE_CONFIG[moduleKey];
+    const ui = CONFIG_UI[moduleKey];
+    const response = await fetch(module.configPath);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.detail || "无法读取配置");
+    $(ui.model).value = data.model || data.defaultModel || "";
+    $(ui.baseUrl).value = data.baseUrl || data.defaultBaseUrl || "";
+    $(ui.model).placeholder = data.defaultModel || "";
+    $(ui.baseUrl).placeholder = data.defaultBaseUrl || "";
+    $(ui.defaultModel).textContent = data.defaultModel || "";
+    $(ui.defaultBaseUrl).textContent = data.defaultBaseUrl || "";
+    $(ui.key).value = "";
+    $(ui.savedKey).classList.toggle("hidden", !data.configured);
+    $(ui.keyHint).textContent = data.keyHint || "";
+    $(ui.dialog).showModal();
   } catch(e) { toast("无法读取 API 设置：" + e.message); }
 }
 
-async function saveSettings(event) {
+async function saveSettings(event, moduleKey) {
   event.preventDefault();
-  const button = $("saveSettings");
+  const module = MODULE_CONFIG[moduleKey];
+  const ui = CONFIG_UI[moduleKey];
+  const button = $(ui.saveButton);
   button.disabled = true;
   try {
-    const module = currentModule();
     await evalApi(module.configPath, {
-      apiKey: $("apiKey").value,
-      model: $("modelName").value,
-      baseUrl: $("baseUrl").value
+      apiKey: $(ui.key).value,
+      model: $(ui.model).value,
+      baseUrl: $(ui.baseUrl).value
     });
-    $("settingsDialog").close();
-    sessionStorage.setItem(dismissedKey(), "1");
+    $(ui.dialog).close();
     toast(module.savedToast);
-    await checkHealth();
+    await checkHealth(moduleKey);
   } catch(e) { toast(e.message); }
   finally { button.disabled = false; }
 }
@@ -552,16 +565,25 @@ $("previewBtn").onclick = async () => {
 $("closeDialog").onclick = () => $("promptDialog").close();
 $("copyPrompt").onclick = () => navigator.clipboard.writeText($("promptPreview").textContent).then(() => toast("提示词已复制"));
 $("dialogGenerate").onclick = generate;
-$("settingsBtn").onclick = openSettings;
-$("settingsForm").addEventListener("submit", saveSettings);
-$("closeSettings").onclick = () => { $("settingsDialog").close(); sessionStorage.setItem(dismissedKey(), "1"); };
-$("cancelSettings").onclick = () => { $("settingsDialog").close(); sessionStorage.setItem(dismissedKey(), "1"); };
-$("toggleKey").onclick = () => {
-  const input = $("apiKey");
+$("resumeSettingsBtn").onclick = () => openSettings("resume");
+$("interviewSettingsBtn").onclick = () => openSettings("interview");
+$("resumeSettingsForm").addEventListener("submit", event => saveSettings(event, "resume"));
+$("interviewSettingsForm").addEventListener("submit", event => saveSettings(event, "interview"));
+
+function bindSettingsDialog(moduleKey) {
+  const ui = CONFIG_UI[moduleKey];
+  $(ui.close).onclick = () => $(ui.dialog).close();
+  $(ui.cancel).onclick = () => $(ui.dialog).close();
+  $(ui.toggleKey).onclick = () => {
+    const input = $(ui.key);
   const show = input.type === "password";
   input.type = show ? "text" : "password";
-  $("toggleKey").textContent = show ? "隐藏" : "显示";
-};
+    $(ui.toggleKey).textContent = show ? "隐藏" : "显示";
+  };
+}
+
+bindSettingsDialog("resume");
+bindSettingsDialog("interview");
 
 // 初始化
 try {
@@ -571,5 +593,7 @@ try {
 initFileDrops();
 updateCounts();
 switchTab(currentTab);
+checkHealth("resume");
+checkHealth("interview");
 
 })();

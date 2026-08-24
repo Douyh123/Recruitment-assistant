@@ -25,7 +25,7 @@
 
   <header class="topbar">
     品牌 + 双 Tab 导航（data-tab="resume" | "interview"）
-    + 当前标签对应的 AI 状态指示器 + 「API 设置」按钮
+    + 简历筛选页、面试评价页各自的 AI 状态、当前模型和独立「API 设置」按钮
   </header>
 
   <main id="tab-resume" class="tab-content active">      ← 简历筛选
@@ -44,7 +44,8 @@
   4 个 <dialog> 弹窗：
     ├─ #detail-dialog     简历详情
     ├─ #promptDialog      面试提示词预览
-    ├─ #settingsDialog    API 设置（密钥/模型/Base URL）
+    ├─ #resumeSettingsDialog    简历 API 设置（密钥/模型/Base URL）
+    ├─ #interviewSettingsDialog 面试 API 设置（密钥/模型/Base URL）
     └─ （toast 在末尾，非 dialog）
 
   <script src="/static/jszip.min.js"></script>

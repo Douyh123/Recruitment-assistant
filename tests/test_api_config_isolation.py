@@ -87,6 +87,28 @@ class ModuleConfigIsolationTests(unittest.TestCase):
             self.assertNotIn("resume-key-123", str(resume))
             self.assertNotIn("interview-key-123", str(interview))
 
+    def test_resume_can_change_model_without_reentering_its_saved_key(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env_file = Path(directory) / ".env"
+            with patch.dict(os.environ, {"DASHSCOPE_API_KEY": "resume-key-123"}, clear=True), patch.object(resume_parser, "ENV_FILE", env_file):
+                config = resume_parser.save_config({"apiKey": "", "model": "resume-model", "baseUrl": "https://resume.example/v1"})
+
+            self.assertTrue(config["configured"])
+            saved = env_file.read_text(encoding="utf-8")
+            self.assertIn('DASHSCOPE_API_KEY="resume-key-123"', saved)
+            self.assertIn('QWEN_MODEL="resume-model"', saved)
+
+    def test_interview_can_change_model_without_reentering_its_saved_key(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env_file = Path(directory) / ".env"
+            with patch.dict(os.environ, {"OPENAI_API_KEY": "interview-key-123"}, clear=True), patch.object(interview_eval, "ENV_FILE", env_file):
+                config = interview_eval.save_config({"apiKey": "", "model": "interview-model", "baseUrl": "https://interview.example/v1"})
+
+            self.assertTrue(config["configured"])
+            saved = env_file.read_text(encoding="utf-8")
+            self.assertIn('OPENAI_API_KEY="interview-key-123"', saved)
+            self.assertIn('OPENAI_MODEL="interview-model"', saved)
+
 
 if __name__ == "__main__":
     unittest.main()
