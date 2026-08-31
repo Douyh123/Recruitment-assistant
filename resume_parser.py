@@ -225,16 +225,39 @@ def _calc_job_hopping(jobs) -> str:
     return "跳槽频繁" if short_count >= 2 else "正常"
 
 
+def _job_duration(start_value, end_value) -> str:
+    """计算一段工作经历的持续时间，按完整月份展示。"""
+    start = _parse_year_month(start_value)
+    if end_value and str(end_value).strip().lower() in ("至今", "present", "now", "当前"):
+        end = _current_year_month()
+    else:
+        end = _parse_year_month(end_value)
+    if not start or not end:
+        return ""
+
+    months = (end[0] - start[0]) * 12 + end[1] - start[1]
+    if months < 0:
+        return ""
+    years, remaining_months = divmod(months, 12)
+    if years and remaining_months:
+        return f"{years}年{remaining_months}个月"
+    if years:
+        return f"{years}年"
+    return f"{remaining_months}个月"
+
+
 def _stringify(value) -> str:
     """提取值转字符串：dict 列表（工作经历）用 '-' 连字段、'; ' 分隔；普通列表用逗号。"""
     if value is None:
         return ""
     if isinstance(value, list):
         if value and isinstance(value[0], dict):
-            return "; ".join(
-                "-".join(str(v.get(k, "") or "") for k in ("公司", "职位", "开始", "结束"))
-                for v in value
-            )
+            items = []
+            for job in value:
+                item = "-".join(str(job.get(k, "") or "") for k in ("公司", "职位", "开始", "结束"))
+                duration = _job_duration(job.get("开始"), job.get("结束"))
+                items.append(f"{item}（{duration}）" if duration else item)
+            return "; ".join(items)
         return ", ".join(str(v) for v in value)
     return str(value)
 
