@@ -143,6 +143,11 @@ h1,h2,h3 { font-family: "Songti SC","SimSun",serif; }
 #file-list .file .muted { color: var(--muted); font-size: 10px; margin-left: 4px; }
 #file-list .remove { border: 0; background: transparent; color: #c55; font-size: 16px; cursor: pointer; padding: 0 4px; }
 .file-toggle { border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 11px; padding: 6px; border-radius: 8px; cursor: pointer; margin-top: 8px; font-family: inherit; }
+.source-directory { margin: 14px 0 0; }
+.source-directory label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+.source-directory label b { color: var(--fail); font-size: 10px; }
+.source-directory input { width: 100%; }
+.source-directory small { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; }
 
 .actions-row { display: flex; gap: 10px; margin: 20px 0; }
 .btn { border: 0; border-radius: 99px; padding: 12px 26px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; transition: .2s; }

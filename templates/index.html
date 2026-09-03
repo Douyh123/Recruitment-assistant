@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HR 招聘助手</title>
-  <link rel="stylesheet" href="/static/styles.css?v=resume-v1">
+  <link rel="stylesheet" href="/static/styles.css?v=resume-v2">
 </head>
 <body>
   <div class="ambient ambient-a"></div>
@@ -62,6 +62,12 @@
           <button id="file-toggle" class="file-toggle" hidden>展开全部文件</button>
         </aside>
       </section>
+
+      <div class="source-directory">
+        <label for="source-directory">简历所在文件夹路径 <b>必填</b></label>
+        <input id="source-directory" type="text" placeholder="例如：C:\\Users\\你的用户名\\Desktop\\简历" autocomplete="off">
+        <small>解析后会在该文件夹内创建“通过的简历”“待确认的简历”“没通过的简历”。</small>
+      </div>
 
       <div class="actions-row">
         <button id="parse-btn" class="btn btn-primary" disabled>开始解析</button>
@@ -224,6 +230,6 @@
 
   <div class="toast" id="toast"></div>
   <script src="/static/jszip.min.js"></script>
-  <script src="/static/app.js?v=resume-v1"></script>
+  <script src="/static/app.js?v=resume-v2"></script>
 </body>
 </html>

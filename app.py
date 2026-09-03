@@ -16,7 +16,7 @@ from datetime import datetime
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 
@@ -65,6 +65,7 @@ def _run_task(task_id: str) -> None:
     with tasks_lock:
         task = tasks[task_id]
         files = task["files"]
+        archive_root = task["archive_root"]
     results = [None] * len(files)
     done = 0
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
@@ -75,9 +76,10 @@ def _run_task(task_id: str) -> None:
             results[idx] = row
             try:
                 name, data = files[idx]
-                resume_parser.archive_pdf_bytes(name, data, row.get("判定结果") or "待审核")
-            except Exception:
-                pass
+                resume_parser.archive_pdf_bytes(name, data, row.get("判定结果") or "待审核", archive_root)
+            except Exception as exc:
+                with tasks_lock:
+                    tasks[task_id]["archive_errors"].append(f"{name}: {exc}")
             done += 1
             with tasks_lock:
                 tasks[task_id]["done"] = done
@@ -101,14 +103,34 @@ def index() -> str:
 #  简历筛选 API
 # ════════════════════════════════════════════
 
+def _resolve_archive_root(source_directory: str) -> Path:
+    raw_path = (source_directory or "").strip()
+    if not raw_path:
+        raise HTTPException(status_code=400, detail="请填写简历所在文件夹路径")
+    source_path = Path(raw_path).expanduser()
+    if not source_path.is_absolute():
+        raise HTTPException(status_code=400, detail="请填写简历所在文件夹的绝对路径")
+    try:
+        directory = source_path.resolve(strict=True)
+    except (OSError, RuntimeError) as exc:
+        raise HTTPException(status_code=400, detail=f"无法访问简历文件夹：{exc}") from exc
+    if not directory.is_dir():
+        raise HTTPException(status_code=400, detail="简历所在路径不是文件夹")
+    return directory
+
+
 @app.post("/api/resume/parse")
-async def parse_resumes(files: list[UploadFile] = File(...)) -> dict:
+async def parse_resumes(
+    files: list[UploadFile] = File(...),
+    source_directory: str = Form(...),
+) -> dict:
     try:
         resume_parser.ensure_configured()
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     if not files:
         raise HTTPException(status_code=400, detail="未接收到 PDF 文件")
+    archive_root = _resolve_archive_root(source_directory)
     task_id = uuid.uuid4().hex
     file_list = []
     for f in files:
@@ -120,7 +142,8 @@ async def parse_resumes(files: list[UploadFile] = File(...)) -> dict:
     with tasks_lock:
         tasks[task_id] = {
             "total": len(file_list), "done": 0, "finished": False,
-            "results": [], "files": file_list,
+            "results": [], "files": file_list, "archive_root": archive_root,
+            "archive_errors": [],
         }
     threading.Thread(target=_run_task, args=(task_id,), daemon=True).start()
     return {"task_id": task_id, "total": len(file_list)}
@@ -135,6 +158,7 @@ def resume_status(task_id: str) -> dict:
     return {
         "total": task["total"], "done": task["done"], "finished": task["finished"],
         "results": task["results"],
+        "archive_errors": task.get("archive_errors", []),
     }
 
 

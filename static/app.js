@@ -73,6 +73,7 @@ let selectedFiles = [], showAllFiles = false, taskId = null, pollTimer = null, s
 
 const dz = $("drop-zone"), fi = $("file-input"), fl = $("file-list"), ft = $("file-toggle");
 const pb = $("parse-btn"), db = $("download-btn");
+const sourceDirectory = $("source-directory");
 const pa = $("progress-area"), pf = $("progress-fill"), pt = $("progress-text"), ptime = $("progress-time");
 const sm = $("resume-status-msg"), tw = $("table-wrap"), tb = $("result-tbody");
 const vf = $("verdict-filter"), si = $("search-input"), dd = $("detail-dialog");
@@ -83,6 +84,7 @@ dz.addEventListener("drop", e => { e.preventDefault(); dz.classList.remove("drag
 dz.addEventListener("click", () => fi.click());
 fi.addEventListener("change", () => { addFiles(fi.files); fi.value = ""; });
 ft.onclick = () => { showAllFiles = !showAllFiles; renderFiles(); };
+sourceDirectory.addEventListener("input", renderFiles);
 vf.onchange = si.oninput = () => { currentPage = 1; renderResults(); };
 $("dialog-close").onclick = () => dd.close();
 
@@ -117,7 +119,7 @@ function renderFiles() {
   });
   ft.hidden = selectedFiles.length <= 5;
   ft.textContent = showAllFiles ? "收起文件列表" : `展开全部 ${selectedFiles.length} 份文件`;
-  pb.disabled = false;
+  pb.disabled = !sourceDirectory.value.trim();
 }
 
 function resetTask() {
@@ -138,10 +140,12 @@ function resetTask() {
 
 pb.onclick = async () => {
   if (!selectedFiles.length) return;
+  if (!sourceDirectory.value.trim()) { toast("请填写简历所在文件夹路径"); return; }
   pb.disabled = true;
   resetTask();
   const fd = new FormData();
   selectedFiles.forEach(f => fd.append("files", f));
+  fd.append("source_directory", sourceDirectory.value.trim());
   try {
     const r = await fetch("/api/resume/parse", { method: "POST", body: fd });
     const d = await r.json();
@@ -185,7 +189,9 @@ function finishTask(d) {
   pf.style.width = "100%";
   pt.textContent = `解析完成（共 ${d.total} 份）`;
   ptime.textContent = `总耗时 ${fmt((Date.now()-startTime)/1000)}`;
-  sm.textContent = `归档已完成：通过 ${count("通过")} / 不通过 ${count("不通过")} / 待审核 ${count("待审核")}（Passed / Failed / PendingReview）`;
+  sm.textContent = d.archive_errors?.length
+    ? `解析完成，但有 ${d.archive_errors.length} 份简历归档失败：${d.archive_errors[0]}`
+    : `归档已完成：通过 ${count("通过")} / 待确认 ${count("待审核")} / 没通过 ${count("不通过")}`;
   db.disabled = false;
   pb.disabled = false;
 }

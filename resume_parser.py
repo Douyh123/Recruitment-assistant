@@ -269,6 +269,13 @@ RESULT_DIR_MAP = {
     "待审核": "PendingReview",
 }
 
+SOURCE_RESULT_DIR_MAP = {
+    "通过": "通过的简历",
+    "不通过": "没通过的简历",
+    "待确认": "待确认的简历",
+    "待审核": "待确认的简历",
+}
+
 
 def judge_resume(row: dict) -> tuple:
     """按学历、年龄和跳槽频率判定简历是否通过。
@@ -301,13 +308,14 @@ def judge_resume(row: dict) -> tuple:
     return ("待审核", "学历信息缺失，需人工审核")
 
 
-def archive_pdf_bytes(name: str, data: bytes, result: str) -> Path:
-    """按判定结果归档 PDF 到 Passed/Failed/PendingReview。
+def archive_pdf_bytes(name: str, data: bytes, result: str, archive_root: Path | None = None) -> Path:
+    """按判定结果归档 PDF；Web 模式会写入用户指定的简历目录。
 
     目录不存在才创建一次（exist_ok=True，已存在则跳过）；同名文件覆盖。
     """
-    folder = RESULT_DIR_MAP.get(result, "PendingReview")
-    target = BASE_DIR / folder
+    folder_map = SOURCE_RESULT_DIR_MAP if archive_root is not None else RESULT_DIR_MAP
+    folder = folder_map.get(result, "待确认的简历" if archive_root is not None else "PendingReview")
+    target = (archive_root or BASE_DIR) / folder
     target.mkdir(parents=True, exist_ok=True)
     dest = target / name
     dest.write_bytes(data)
