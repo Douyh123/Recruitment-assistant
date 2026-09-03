@@ -19,7 +19,6 @@ from pathlib import Path
 
 from openai import OpenAI
 from dotenv import load_dotenv
-from wecom import push_rows_to_wecom
 from config_store import (
     ENV_FILE,
     RESUME_DEFAULT_BASE_URL,
@@ -416,13 +415,6 @@ def main() -> int:
             "      请关闭 Excel 中打开的“pdf_ai提取结果.csv”后重新运行。"
         )
         return 1
-
-    # 企微智能表格推送（只推解析成功的行，未配置时自动跳过）
-    try:
-        wstatus, wmsg = push_rows_to_wecom(rows)
-    except Exception as exc:  # noqa: BLE001 - 保留失败状态，允许用户重试
-        wstatus, wmsg = "error", f"企微同步失败: {exc}"
-    print(f"\n企微推送: [{wstatus}] {wmsg}")
 
     total = time.time() - start_time
     ok = sum(1 for r in rows if r["解析状态"] == "成功")

@@ -1,7 +1,7 @@
 """HR 招聘助手 —— 统一 Web 应用。
 
 集成两大功能：
-  1. 简历筛选（批量上传 PDF → 千问多模态解析 → 规则判定 → CSV / 企微推送）
+  1. 简历筛选（批量上传 PDF → 千问多模态解析 → 规则判定 → CSV 导出）
   2. 面试评价（岗位 JD + 面试转写 → AI 五维 5 分制评价 → 结构化报告）
 
 启动：python app.py  （浏览器访问 http://127.0.0.1:8000）
@@ -21,7 +21,6 @@ from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 import resume_parser
-from wecom import push_rows_to_wecom
 import interview_eval
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -136,7 +135,6 @@ def resume_status(task_id: str) -> dict:
     return {
         "total": task["total"], "done": task["done"], "finished": task["finished"],
         "results": task["results"],
-        "webhook": task.get("webhook", {"status": "idle", "message": "尚未同步到企微"}),
     }
 
 
@@ -157,32 +155,6 @@ def resume_save_config(data: dict) -> dict:
         return resume_parser.save_config(data)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-
-
-@app.post("/api/resume/sync/{task_id}")
-def sync_wecom(task_id: str) -> dict:
-    with tasks_lock:
-        task = tasks.get(task_id)
-        if task is None:
-            raise HTTPException(status_code=404, detail="任务不存在")
-        if not task["finished"]:
-            raise HTTPException(status_code=409, detail="任务尚未完成")
-        webhook = task.get("webhook", {})
-        if webhook.get("status") == "ok":
-            raise HTTPException(status_code=409, detail="该任务已同步到企微")
-        if webhook.get("status") == "syncing":
-            raise HTTPException(status_code=409, detail="企微同步正在进行")
-        rows = list(task["results"])
-        task["webhook"] = {"status": "syncing", "message": "正在同步到企微"}
-    try:
-        status, message = push_rows_to_wecom(rows)
-    except Exception as exc:
-        status, message = "error", f"企微同步失败: {exc}"
-    with tasks_lock:
-        task = tasks.get(task_id)
-        if task is not None:
-            task["webhook"] = {"status": status, "message": message}
-    return {"status": status, "message": message}
 
 
 @app.get("/api/resume/download/{task_id}")

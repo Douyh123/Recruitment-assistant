@@ -72,7 +72,7 @@ const PAGE_SIZE = 20;
 let selectedFiles = [], showAllFiles = false, taskId = null, pollTimer = null, startTime = null, clockTimer = null, currentResults = [], currentPage = 1;
 
 const dz = $("drop-zone"), fi = $("file-input"), fl = $("file-list"), ft = $("file-toggle");
-const pb = $("parse-btn"), db = $("download-btn"), sb = $("sync-btn");
+const pb = $("parse-btn"), db = $("download-btn");
 const pa = $("progress-area"), pf = $("progress-fill"), pt = $("progress-text"), ptime = $("progress-time");
 const sm = $("resume-status-msg"), tw = $("table-wrap"), tb = $("result-tbody");
 const vf = $("verdict-filter"), si = $("search-input"), dd = $("detail-dialog");
@@ -121,8 +121,7 @@ function renderFiles() {
 }
 
 function resetTask() {
-  db.disabled = sb.disabled = true;
-  sb.textContent = "同步到企微";
+  db.disabled = true;
   taskId = null;
   currentResults = [];
   currentPage = 1;
@@ -187,7 +186,7 @@ function finishTask(d) {
   pt.textContent = `解析完成（共 ${d.total} 份）`;
   ptime.textContent = `总耗时 ${fmt((Date.now()-startTime)/1000)}`;
   sm.textContent = `归档已完成：通过 ${count("通过")} / 不通过 ${count("不通过")} / 待审核 ${count("待审核")}（Passed / Failed / PendingReview）`;
-  db.disabled = sb.disabled = false;
+  db.disabled = false;
   pb.disabled = false;
 }
 
@@ -267,22 +266,6 @@ function showDetail(r) {
 }
 
 db.onclick = () => { if (taskId) location.href = `/api/resume/download/${taskId}`; };
-sb.onclick = async () => {
-  if (!taskId) return;
-  sb.disabled = true;
-  sb.textContent = "同步中…";
-  try {
-    const r = await fetch(`/api/resume/sync/${taskId}`, { method: "POST" });
-    const d = await r.json();
-    if (!r.ok) throw Error(d.detail || "同步失败");
-    sm.textContent += ` ｜ 企微推送：${d.status === "ok" ? "已完成" : d.message}`;
-    if (d.status === "ok") { sb.textContent = "已同步到企微"; return; }
-  } catch(e) {
-    sm.textContent += ` ｜ 企微推送失败：${e.message || e}`;
-  }
-  sb.textContent = "同步到企微";
-  sb.disabled = false;
-};
 
 /* ═══════════════════════════════════════════
    面试评价模块

@@ -20,7 +20,6 @@ MANAGED_ENV_KEYS = [
     "OPENAI_API_KEY",
     "OPENAI_MODEL",
     "OPENAI_BASE_URL",
-    "WECOM_WEBHOOK_URL",
 ]
 
 
@@ -72,14 +71,13 @@ class ConfigSplitTests(unittest.TestCase):
         self.assertEqual(data["baseUrl"], config_store.INTERVIEW_DEFAULT_BASE_URL)
         self.assertEqual(data["keyHint"], "")
 
-    def test_resume_save_config_preserves_other_module_and_wecom(self) -> None:
+    def test_resume_save_config_preserves_interview_module(self) -> None:
         self.env_file.write_text(
             '\n'.join(
                 [
                     'OPENAI_API_KEY="sk-openai-keep-1234567890"',
                     'OPENAI_MODEL="gpt-5"',
                     'OPENAI_BASE_URL="https://api.openai.com/v1"',
-                    'WECOM_WEBHOOK_URL="https://qyapi.weixin.qq.com/hook"',
                     "",
                 ]
             ),
@@ -101,7 +99,6 @@ class ConfigSplitTests(unittest.TestCase):
         self.assertIn('QWEN_MODEL="qwen3.8-max"', env_text)
         self.assertIn('DASHSCOPE_BASE_URL="https://dashscope.aliyuncs.com/compatible-mode/v1"', env_text)
         self.assertIn('OPENAI_API_KEY="sk-openai-keep-1234567890"', env_text)
-        self.assertIn('WECOM_WEBHOOK_URL="https://qyapi.weixin.qq.com/hook"', env_text)
 
     def test_interview_save_config_preserves_resume_module(self) -> None:
         self.env_file.write_text(
