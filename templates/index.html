@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HR 招聘助手</title>
-  <link rel="stylesheet" href="/static/styles.css?v=api-config-v2">
+  <link rel="stylesheet" href="/static/styles.css?v=resume-v2">
 </head>
 <body>
   <div class="ambient ambient-a"></div>
@@ -36,7 +36,7 @@
         <div>
           <div class="eyebrow">RESUME SCREENING / 01</div>
           <h1>简历解析工作台</h1>
-          <p>批量上传 PDF → AI 自动提取信息 → 规则判定通过/不通过/待审核 → 一键下载 CSV 或同步企微</p>
+          <p>批量上传 PDF → AI 自动提取信息 → 规则判定通过/不通过/待审核 → 一键下载 CSV</p>
         </div>
         <div class="header-tools">
           <div class="pill">支持批量上传 PDF</div>
@@ -63,10 +63,15 @@
         </aside>
       </section>
 
+      <div class="source-directory">
+        <label for="source-directory">简历所在文件夹路径 <b>必填</b></label>
+        <input id="source-directory" type="text" placeholder="例如：C:\\Users\\你的用户名\\Desktop\\简历" autocomplete="off">
+        <small>解析后会在该文件夹内创建“通过的简历”“待确认的简历”“没通过的简历”。</small>
+      </div>
+
       <div class="actions-row">
         <button id="parse-btn" class="btn btn-primary" disabled>开始解析</button>
         <button id="download-btn" class="btn btn-secondary" disabled>下载 CSV</button>
-        <button id="sync-btn" class="btn btn-plain" disabled>同步到企微</button>
       </div>
 
       <div id="progress-area" class="progress">
@@ -136,11 +141,11 @@
           </div>
           <form id="evaluationForm">
             <div class="field">
-              <div class="field-label"><label for="jobInfo">岗位招聘信息 <b>必填</b></label><span id="jobCount">0 字</span></div>
+              <div class="field-label"><label for="jobInfo">岗位招聘信息 <small>可选</small></label><span id="jobCount">0 字</span></div>
               <div class="file-drop" data-target="jobInfo">
                 <div class="drop-toolbar"><div><strong>拖拽岗位 JD 到这里</strong><small>支持 PDF、Word DOCX、TXT、Markdown</small></div><button type="button" class="file-button">选择文件</button><input type="file" accept=".pdf,.docx,.txt,.md,.csv,.json" hidden></div>
                 <div class="file-chip hidden"></div>
-                <textarea id="jobInfo" name="jobInfo" rows="7" placeholder="也可以直接粘贴岗位职责、任职要求、关键能力与优先级……" required></textarea>
+                <textarea id="jobInfo" name="jobInfo" rows="7" placeholder="可选：粘贴岗位职责、任职要求、关键能力与优先级……"></textarea>
               </div>
             </div>
             <div class="field">
@@ -225,6 +230,6 @@
 
   <div class="toast" id="toast"></div>
   <script src="/static/jszip.min.js"></script>
-  <script src="/static/app.js?v=api-config-v2"></script>
+  <script src="/static/app.js?v=resume-v2"></script>
 </body>
 </html>

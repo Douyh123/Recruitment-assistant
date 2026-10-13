@@ -10,8 +10,7 @@
 - 根据学历、年龄、工作经历和跳槽频率等规则生成“通过 / 不通过 / 待确认”结果。
 - 异步处理任务，前端可轮询进度和查看结果。
 - 支持结果筛选、搜索、分页和 CSV 下载，导出的 CSV 可直接用 Excel 打开。
-- 按判定结果将原始 PDF 归档到 `Passed/`、`Failed/`、`PendingReview/`。
-- 可选通过企业微信 Webhook 推送结果。
+- 填写简历所在文件夹路径后，按判定结果在该文件夹内归档到“通过的简历”“待确认的简历”“没通过的简历”。
 
 ### 面试评价
 
@@ -41,7 +40,7 @@ pip install -r requirements.txt
 
 ### 2. 配置 API
 
-编辑项目根目录的 `.env`，至少配置需要使用的模块对应的 API Key。也可以启动后在页面中分别配置，保存时只更新当前模块的配置，不会覆盖另一模块或企业微信配置。
+编辑项目根目录的 `.env`，至少配置需要使用的模块对应的 API Key。也可以启动后在页面中分别配置，保存时只更新当前模块的配置，不会覆盖另一模块配置。
 
 ```dotenv
 # 简历筛选
@@ -54,8 +53,6 @@ OPENAI_API_KEY=your_openai_key
 OPENAI_MODEL=gpt-5
 OPENAI_BASE_URL=https://api.openai.com/v1
 
-# 可选，企业微信智能表格 Webhook
-WECOM_WEBHOOK_URL=https://your-wecom-webhook-url
 ```
 
 | 变量 | 用途 | 默认值 |
@@ -66,7 +63,6 @@ WECOM_WEBHOOK_URL=https://your-wecom-webhook-url
 | `OPENAI_API_KEY` | 面试评价 API Key | 无 |
 | `OPENAI_MODEL` | 面试评价模型 | `gpt-5` |
 | `OPENAI_BASE_URL` | 面试评价 API 地址 | `https://api.openai.com/v1` |
-| `WECOM_WEBHOOK_URL` | 企业微信推送地址 | 可选 |
 
 不要把包含真实 API Key 的 `.env` 提交到版本库。
 
@@ -88,7 +84,6 @@ python app.py
 | `GET` | `/api/resume/parse/status/{task_id}` | 查询任务进度和结果 |
 | `GET` | `/api/resume/health` | 查看简历模块健康状态和配置状态 |
 | `GET` / `POST` | `/api/resume/config` | 读取 / 保存简历模块配置 |
-| `POST` | `/api/resume/sync/{task_id}` | 将任务结果推送到企业微信 |
 | `GET` | `/api/resume/download/{task_id}` | 下载任务结果 CSV |
 
 ### 面试评价
@@ -109,17 +104,13 @@ hr-toolkit/
 ├── interview_eval.py         # 面试评价提示词和结果生成
 ├── evaluation_samples.py     # 内置评价样例
 ├── config_store.py            # .env 配置读写与配置校验
-├── wecom.py                   # 企业微信智能表格推送
 ├── templates/index.html       # Web 页面
 ├── static/app.js              # 前端交互逻辑
 ├── static/styles.css          # 页面样式
 ├── tests/                     # API 配置隔离测试
 ├── docs/                      # 面向开发者的 Code Wiki
 ├── pdf/                       # 命令行模式的待处理 PDF
-├── output/                    # 命令行模式的结果文件
-├── Passed/                    # 通过的简历归档
-├── Failed/                    # 不通过的简历归档
-└── PendingReview/             # 待确认简历归档
+└── output/                    # 命令行模式的结果文件
 ```
 
 ## 测试

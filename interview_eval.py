@@ -74,7 +74,7 @@ def _print_usage(label: str, response) -> None:
 
 
 def validate_input(data: dict):
-    fields = [("jobInfo", "岗位招聘信息"), ("transcript", "面试转写记录")]
+    fields = [("transcript", "面试转写记录")]
     missing = [label for key, label in fields if not _clean(data.get(key))]
     if missing:
         raise ValueError(f"请补充：{'、'.join(missing)}")
@@ -99,7 +99,7 @@ def build_user_prompt(data: dict) -> str:
 </candidate_name>
 
 <job_information>
-{_clean(data.get('jobInfo'))}
+{_clean(data.get('jobInfo')) or "未提供岗位招聘信息；请仅依据面试材料评价，并明确标注无法判断的岗位匹配信息。"}
 </job_information>
 
 <interview_transcript>

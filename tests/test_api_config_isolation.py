@@ -14,8 +14,7 @@ class EnvFileUpdateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             env_file = Path(directory) / ".env"
             env_file.write_text(
-                'OPENAI_API_KEY="interview-key"\n'
-                'WECOM_WEBHOOK_URL="https://example.test/hook"\n',
+                'OPENAI_API_KEY="interview-key"\n',
                 encoding="utf-8",
             )
 
@@ -30,7 +29,6 @@ class EnvFileUpdateTests(unittest.TestCase):
 
             saved = env_file.read_text(encoding="utf-8")
             self.assertIn('OPENAI_API_KEY="interview-key"', saved)
-            self.assertIn('WECOM_WEBHOOK_URL="https://example.test/hook"', saved)
             self.assertIn('DASHSCOPE_API_KEY="resume-key-123"', saved)
             self.assertIn('QWEN_MODEL="qwen-test"', saved)
 

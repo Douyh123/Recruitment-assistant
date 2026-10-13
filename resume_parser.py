@@ -19,7 +19,6 @@ from pathlib import Path
 
 from openai import OpenAI
 from dotenv import load_dotenv
-from wecom import push_rows_to_wecom
 from config_store import (
     ENV_FILE,
     RESUME_DEFAULT_BASE_URL,
@@ -225,16 +224,39 @@ def _calc_job_hopping(jobs) -> str:
     return "跳槽频繁" if short_count >= 2 else "正常"
 
 
+def _job_duration(start_value, end_value) -> str:
+    """计算一段工作经历的持续时间，按完整月份展示。"""
+    start = _parse_year_month(start_value)
+    if end_value and str(end_value).strip().lower() in ("至今", "present", "now", "当前"):
+        end = _current_year_month()
+    else:
+        end = _parse_year_month(end_value)
+    if not start or not end:
+        return ""
+
+    months = (end[0] - start[0]) * 12 + end[1] - start[1]
+    if months < 0:
+        return ""
+    years, remaining_months = divmod(months, 12)
+    if years and remaining_months:
+        return f"{years}年{remaining_months}个月"
+    if years:
+        return f"{years}年"
+    return f"{remaining_months}个月"
+
+
 def _stringify(value) -> str:
     """提取值转字符串：dict 列表（工作经历）用 '-' 连字段、'; ' 分隔；普通列表用逗号。"""
     if value is None:
         return ""
     if isinstance(value, list):
         if value and isinstance(value[0], dict):
-            return "; ".join(
-                "-".join(str(v.get(k, "") or "") for k in ("公司", "职位", "开始", "结束"))
-                for v in value
-            )
+            items = []
+            for job in value:
+                item = "-".join(str(job.get(k, "") or "") for k in ("公司", "职位", "开始", "结束"))
+                duration = _job_duration(job.get("开始"), job.get("结束"))
+                items.append(f"{item}（{duration}）" if duration else item)
+            return "; ".join(items)
         return ", ".join(str(v) for v in value)
     return str(value)
 
@@ -245,6 +267,13 @@ RESULT_DIR_MAP = {
     "不通过": "Failed",
     "待确认": "PendingReview",
     "待审核": "PendingReview",
+}
+
+SOURCE_RESULT_DIR_MAP = {
+    "通过": "通过的简历",
+    "不通过": "没通过的简历",
+    "待确认": "待确认的简历",
+    "待审核": "待确认的简历",
 }
 
 
@@ -279,13 +308,14 @@ def judge_resume(row: dict) -> tuple:
     return ("待审核", "学历信息缺失，需人工审核")
 
 
-def archive_pdf_bytes(name: str, data: bytes, result: str) -> Path:
-    """按判定结果归档 PDF 到 Passed/Failed/PendingReview。
+def archive_pdf_bytes(name: str, data: bytes, result: str, archive_root: Path | None = None) -> Path:
+    """按判定结果归档 PDF；Web 模式会写入用户指定的简历目录。
 
     目录不存在才创建一次（exist_ok=True，已存在则跳过）；同名文件覆盖。
     """
-    folder = RESULT_DIR_MAP.get(result, "PendingReview")
-    target = BASE_DIR / folder
+    folder_map = SOURCE_RESULT_DIR_MAP if archive_root is not None else RESULT_DIR_MAP
+    folder = folder_map.get(result, "待确认的简历" if archive_root is not None else "PendingReview")
+    target = (archive_root or BASE_DIR) / folder
     target.mkdir(parents=True, exist_ok=True)
     dest = target / name
     dest.write_bytes(data)
@@ -393,13 +423,6 @@ def main() -> int:
             "      请关闭 Excel 中打开的“pdf_ai提取结果.csv”后重新运行。"
         )
         return 1
-
-    # 企微智能表格推送（只推解析成功的行，未配置时自动跳过）
-    try:
-        wstatus, wmsg = push_rows_to_wecom(rows)
-    except Exception as exc:  # noqa: BLE001 - 保留失败状态，允许用户重试
-        wstatus, wmsg = "error", f"企微同步失败: {exc}"
-    print(f"\n企微推送: [{wstatus}] {wmsg}")
 
     total = time.time() - start_time
     ok = sum(1 for r in rows if r["解析状态"] == "成功")

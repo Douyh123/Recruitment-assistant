@@ -1,7 +1,7 @@
 """HR 招聘助手 —— 统一 Web 应用。
 
 集成两大功能：
-  1. 简历筛选（批量上传 PDF → 千问多模态解析 → 规则判定 → CSV / 企微推送）
+  1. 简历筛选（批量上传 PDF → 千问多模态解析 → 规则判定 → CSV 导出）
   2. 面试评价（岗位 JD + 面试转写 → AI 五维 5 分制评价 → 结构化报告）
 
 启动：python app.py  （浏览器访问 http://127.0.0.1:8000）
@@ -16,12 +16,11 @@ from datetime import datetime
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 import resume_parser
-from wecom import push_rows_to_wecom
 import interview_eval
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -66,6 +65,7 @@ def _run_task(task_id: str) -> None:
     with tasks_lock:
         task = tasks[task_id]
         files = task["files"]
+        archive_root = task["archive_root"]
     results = [None] * len(files)
     done = 0
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
@@ -76,9 +76,10 @@ def _run_task(task_id: str) -> None:
             results[idx] = row
             try:
                 name, data = files[idx]
-                resume_parser.archive_pdf_bytes(name, data, row.get("判定结果") or "待审核")
-            except Exception:
-                pass
+                resume_parser.archive_pdf_bytes(name, data, row.get("判定结果") or "待审核", archive_root)
+            except Exception as exc:
+                with tasks_lock:
+                    tasks[task_id]["archive_errors"].append(f"{name}: {exc}")
             done += 1
             with tasks_lock:
                 tasks[task_id]["done"] = done
@@ -102,14 +103,34 @@ def index() -> str:
 #  简历筛选 API
 # ════════════════════════════════════════════
 
+def _resolve_archive_root(source_directory: str) -> Path:
+    raw_path = (source_directory or "").strip()
+    if not raw_path:
+        raise HTTPException(status_code=400, detail="请填写简历所在文件夹路径")
+    source_path = Path(raw_path).expanduser()
+    if not source_path.is_absolute():
+        raise HTTPException(status_code=400, detail="请填写简历所在文件夹的绝对路径")
+    try:
+        directory = source_path.resolve(strict=True)
+    except (OSError, RuntimeError) as exc:
+        raise HTTPException(status_code=400, detail=f"无法访问简历文件夹：{exc}") from exc
+    if not directory.is_dir():
+        raise HTTPException(status_code=400, detail="简历所在路径不是文件夹")
+    return directory
+
+
 @app.post("/api/resume/parse")
-async def parse_resumes(files: list[UploadFile] = File(...)) -> dict:
+async def parse_resumes(
+    files: list[UploadFile] = File(...),
+    source_directory: str = Form(...),
+) -> dict:
     try:
         resume_parser.ensure_configured()
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     if not files:
         raise HTTPException(status_code=400, detail="未接收到 PDF 文件")
+    archive_root = _resolve_archive_root(source_directory)
     task_id = uuid.uuid4().hex
     file_list = []
     for f in files:
@@ -121,7 +142,8 @@ async def parse_resumes(files: list[UploadFile] = File(...)) -> dict:
     with tasks_lock:
         tasks[task_id] = {
             "total": len(file_list), "done": 0, "finished": False,
-            "results": [], "files": file_list,
+            "results": [], "files": file_list, "archive_root": archive_root,
+            "archive_errors": [],
         }
     threading.Thread(target=_run_task, args=(task_id,), daemon=True).start()
     return {"task_id": task_id, "total": len(file_list)}
@@ -136,7 +158,7 @@ def resume_status(task_id: str) -> dict:
     return {
         "total": task["total"], "done": task["done"], "finished": task["finished"],
         "results": task["results"],
-        "webhook": task.get("webhook", {"status": "idle", "message": "尚未同步到企微"}),
+        "archive_errors": task.get("archive_errors", []),
     }
 
 
@@ -157,32 +179,6 @@ def resume_save_config(data: dict) -> dict:
         return resume_parser.save_config(data)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-
-
-@app.post("/api/resume/sync/{task_id}")
-def sync_wecom(task_id: str) -> dict:
-    with tasks_lock:
-        task = tasks.get(task_id)
-        if task is None:
-            raise HTTPException(status_code=404, detail="任务不存在")
-        if not task["finished"]:
-            raise HTTPException(status_code=409, detail="任务尚未完成")
-        webhook = task.get("webhook", {})
-        if webhook.get("status") == "ok":
-            raise HTTPException(status_code=409, detail="该任务已同步到企微")
-        if webhook.get("status") == "syncing":
-            raise HTTPException(status_code=409, detail="企微同步正在进行")
-        rows = list(task["results"])
-        task["webhook"] = {"status": "syncing", "message": "正在同步到企微"}
-    try:
-        status, message = push_rows_to_wecom(rows)
-    except Exception as exc:
-        status, message = "error", f"企微同步失败: {exc}"
-    with tasks_lock:
-        task = tasks.get(task_id)
-        if task is not None:
-            task["webhook"] = {"status": status, "message": message}
-    return {"status": status, "message": message}
 
 
 @app.get("/api/resume/download/{task_id}")
